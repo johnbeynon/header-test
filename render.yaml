@@ -9,3 +9,21 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+
+  # Static site that rewrites /api/* to the web service above, to test whether the
+  # client IP survives an external rewrite. Render may add a suffix to the web
+  # service's hostname (e.g. header-test-abcd.onrender.com). If it does, update the
+  # destination below to match.
+  - type: web
+    name: header-test-static
+    runtime: static
+    buildCommand: npm ci && npm run build:static
+    staticPublishPath: ./public
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://header-test.onrender.com/api/*
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-store

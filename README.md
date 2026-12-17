@@ -24,6 +24,33 @@ A request without spoofed headers receives `CF-Connecting-IP` and `True-Client-I
 
 If you run it locally there's no edge proxy, so every spoofed value passes straight through.
 
+## Static site external rewrite test
+
+Answers: *is the original client IP preserved when a request passes through a Render Static Site external rewrite?*
+
+`render.yaml` also defines `header-test-static`, a static site with this route:
+
+```yaml
+routes:
+  - type: rewrite
+    source: /api/*
+    destination: https://header-test.onrender.com/api/*
+```
+
+Its page (`src/static-page.ts`, built to `public/index.html`) does the following:
+
+1. Sends `/api/headers` through the rewrite and, separately, straight to the web service. It then compares each IP header side by side and flags whether your real IP (the direct request's `CF-Connecting-IP`) shows up in the rewritten request.
+2. Sends spoofed `CF-Connecting-IP`, `True-Client-IP` and `X-Forwarded-For` headers along both paths. This shows whether the static site edge strips, overwrites or forwards them.
+
+The service reports its own public URL (`serviceUrl` in `/api/headers`), so the page finds the direct URL from the rewritten response. The service sends permissive CORS headers so that the cross-origin direct calls work.
+
+**Setup note:** if Render gives the web service a suffixed hostname (e.g. `header-test-abcd.onrender.com`), update the rewrite `destination` in `render.yaml` and resync the Blueprint.
+
+```sh
+curl -s https://<static-site>.onrender.com/api/headers | jq '.ipHeaders'
+curl -s https://<web-service>.onrender.com/api/headers | jq '.ipHeaders'
+```
+
 ## Endpoints
 
 | Path | Description |

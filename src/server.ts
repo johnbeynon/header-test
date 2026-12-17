@@ -19,6 +19,8 @@ const IP_HEADERS = [
 const SPOOF_HEADERS = ["cf-connecting-ip", "true-client-ip", "x-forwarded-for"] as const;
 
 type HeaderSnapshot = {
+  // Lets the static site page find this service's direct URL from a rewritten response.
+  serviceUrl: string | null;
   receivedAt: string;
   method: string;
   path: string;
@@ -34,6 +36,7 @@ function snapshot(req: IncomingMessage): HeaderSnapshot {
     ipHeaders[name] = Array.isArray(value) ? value.join(", ") : value ?? null;
   }
   return {
+    serviceUrl: EXTERNAL_URL ?? null,
     receivedAt: new Date().toISOString(),
     method: req.method ?? "GET",
     path: req.url ?? "/",
@@ -49,10 +52,20 @@ function randomFakeIp(): string {
   return `${prefixes[randomInt(prefixes.length)]}.${randomInt(1, 255)}`;
 }
 
+// The static site page calls this service directly (cross-origin) to compare with the
+// rewritten path. It sends custom IP headers, so the browser preflights each request.
+const CORS_HEADERS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, HEAD, OPTIONS",
+  "access-control-allow-headers": SPOOF_HEADERS.join(", "),
+  "access-control-expose-headers": "cf-ray",
+};
+
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
+    ...CORS_HEADERS,
   });
   res.end(JSON.stringify(body, null, 2));
 }
@@ -97,6 +110,12 @@ async function selfTest(res: ServerResponse): Promise<void> {
 
 const server = createServer((req, res) => {
   const path = new URL(req.url ?? "/", "http://localhost").pathname;
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, { ...CORS_HEADERS, "access-control-max-age": "600" });
+    res.end();
+    return;
+  }
 
   if (req.method !== "GET" && req.method !== "HEAD") {
     sendJson(res, 405, { error: "Method not allowed" });

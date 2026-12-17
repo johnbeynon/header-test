@@ -2,12 +2,13 @@
   "name": "header-test",
   "version": "1.0.0",
   "private": true,
-  "description": "Demonstrates how X-Forwarded-For, CF-Connecting-IP and True-Client-IP behave behind Render's edge",
+  "description": "Demonstrates how X-Forwarded-For, CF-Connecting-IP and True-Client-IP behave behind Render's edge, directly and through a static site rewrite",
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc",
     "start": "node dist/server.js",
-    "dev": "tsc && node dist/server.js"
+    "dev": "tsc && node dist/server.js",
+    "build:static": "tsc && node dist/build-static.js"
   },
   "engines": {
     "node": ">=22"

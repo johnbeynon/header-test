@@ -22,7 +22,7 @@ services:
     routes:
       - type: rewrite
         source: /api/*
-        destination: https://header-test.onrender.com/api/*
+        destination: https://header-test-cr6p.onrender.com/api/*
     headers:
       - path: /*
         name: Cache-Control

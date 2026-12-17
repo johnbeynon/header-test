@@ -2,7 +2,7 @@ services:
   - type: web
     name: header-test
     runtime: node
-    plan: free
+    plan: 0.5c-512mb
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
